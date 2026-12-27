@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050c09" />
+  <meta name="description" content="Royal Arena is a play-money social casino. Play live Teen Patti, Dragon Tiger, Blackjack and Lucky Dice with friends, labeled BOT players and back-a-player betting." />
+  <title>Royal Arena — Live Teen Patti & Table Games</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="brand" type="button" data-action="go-lobby" aria-label="Royal Arena home">
+        <span class="brand-mark" aria-hidden="true">♠</span>
+        <span class="brand-text">
+          <strong>Royal <em>Arena</em></strong>
+          <small>Play-money social casino</small>
+        </span>
+      </button>
+
+      <div class="header-right">
+        <button class="sound-toggle" type="button" id="soundToggle" aria-label="Turn sound off" title="Sound on">🔊</button>
+        <div class="balance" title="Practice chips. They have no cash value.">
+          <span class="coin" aria-hidden="true"></span>
+          <span class="balance-label">Practice chips</span>
+          <strong id="coinBalance">5,000</strong>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-add-chips" type="button" data-action="add-chips" title="Add 1,000 free practice chips">+ Free chips</button>
+        <button class="btn btn-outline btn-sm header-lobby" type="button" data-action="go-lobby" id="btnLobby" hidden>Lobby</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================== LOBBY ============================== -->
+    <section id="lobbyView" aria-label="Game lobby">
+      <div class="container">
+        <div class="lobby-hero">
+          <div class="hero-copy">
+            <span class="hero-pill"><span class="live-dot" aria-hidden="true"></span> Live tables · Real people · Labeled BOTs</span>
+            <h1>The table is open.<br /><span class="gold-text">Pick your game.</span></h1>
+            <p class="hero-lead">
+              Play Teen Patti, Dragon Tiger, Blackjack, Lucky Dice and more with free practice chips.
+              When friends are offline, clearly labeled BOT players fill the open seats. You can also
+              watch a live round and back a player to win a share of the backers' pool.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-lg" type="button" data-action="quick-play" data-game="teenpatti">Quick Play Teen Patti</button>
+              <a class="btn btn-outline btn-lg" href="#games">Browse 6 games</a>
+            </div>
+            <ul class="hero-points">
+              <li><span aria-hidden="true">✓</span> No purchases or cash prizes</li>
+              <li><span aria-hidden="true">✓</span> Crypto RNG outcomes</li>
+              <li><span aria-hidden="true">✓</span> BOT seats always labeled</li>
+            </ul>
+          </div>
+
+          <div class="hero-art">
+            <img src="./images/hero.webp" alt="Gold roulette wheel, playing cards and casino chips on a dark table" width="880" height="1184" fetchpriority="high" />
+            <div class="hero-art-shade" aria-hidden="true"></div>
+            <div class="float-card float-top">
+              <span class="live-dot" aria-hidden="true"></span>
+              <div><strong>Live room</strong><small>Watch &amp; back a player</small></div>
+            </div>
+            <div class="float-card float-bottom">
+              <span class="float-icon" aria-hidden="true">🪙</span>
+              <div><strong>5,000 free chips</strong><small>No real money. Just fun.</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice-strip">
+          <span class="notice-icon" aria-hidden="true">🎯</span>
+          <p><strong>How back-a-player works:</strong> watch a live round, pick a seat and stake 50–500 practice chips. If that player wins, everyone who backed a winner shares the backers' pool in proportion to their stake. If nobody backed a winner, every stake is refunded.</p>
+        </div>
+
+        <section class="lobby-section" id="games" aria-labelledby="gamesTitle">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Game floor</span>
+              <h2 id="gamesTitle">Six games. One practice wallet.</h2>
+            </div>
+            <div class="profile-chip">
+              <span class="profile-label">Playing as</span>
+              <strong id="profileName">Player</strong>
+            </div>
+          </div>
+          <div class="game-grid" id="gameGrid"></div>
+        </section>
+
+        <section class="lobby-section lobby-rooms" aria-label="Private rooms and live tables">
+          <div class="panel private-panel">
+            <div>
+              <span class="eyebrow">Private table</span>
+              <h3>Host a room or join with a code</h3>
+              <p>Share a 3–12 character room code with friends. Open seats fill with labeled BOT players when the host starts. If a round is already live, you join as a spectator and can back a player.</p>
+            </div>
+            <form id="roomForm" class="room-form" autocomplete="off">
+              <label class="field">
+                <span>Your display name</span>
+                <input id="displayNameInput" type="text" maxlength="20" placeholder="e.g. Yuvi" required />
+              </label>
+              <label class="field">
+                <span>Live game</span>
+                <select id="hostGameSelect" aria-label="Live game for hosting"></select>
+              </label>
+              <label class="field field-wide">
+                <span>Room code</span>
+                <input id="roomCodeInput" type="text" maxlength="12" placeholder="e.g. ROOM1" value="ROOM1" required />
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit" data-form-action="host">Host room</button>
+                <button class="btn btn-outline" type="submit" data-form-action="join">Join room</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel live-rooms-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">Open rooms</span>
+                <h3>Live tables right now</h3>
+              </div>
+              <button class="btn btn-ghost btn-sm" type="button" data-action="refresh-lobby">Refresh</button>
+            </div>
+            <div id="roomList" class="room-list"></div>
+          </div>
+        </section>
+
+        <section class="rules-section" id="rules" aria-label="How Royal Arena works">
+          <div class="rules-card">
+            <span class="rule-num">01</span>
+            <h3>Pick a table</h3>
+            <p>Quick Play seats you in a public room. Host a private room to invite friends with a code.</p>
+          </div>
+          <div class="rules-card">
+            <span class="rule-num">02</span>
+            <h3>Play or watch</h3>
+            <p>Seated players get cards. Spectators can see every hand and back a player while the round is live.</p>
+          </div>
+          <div class="rules-card">
+            <span class="rule-num">03</span>
+            <h3>Share the pool</h3>
+            <p>Backers of a winning seat split the whole backers' pool by stake. No house cut.</p>
+          </div>
+          <div class="rules-card">
+            <span class="rule-num">04</span>
+            <h3>Fair &amp; free</h3>
+            <p>Outcomes use server-side crypto randomness. BOT players are always labeled. Practice chips have no cash value.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============================== ROOM =============================== -->
+    <section id="roomView" aria-label="Live table room" hidden></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">♠ Royal Arena</div>
+        <p class="footer-note">A play-money social casino. No real-money gambling, no purchases, no cash prizes, and no cash-out. Practice chips have no cash value. BOT players are always labeled. You must be old enough to play social casino games in your country.</p>
+      </div>
+      <div class="footer-right">
+        <span class="footer-chip">Practice chips only</span>
+        <span class="footer-chip">Fair crypto RNG</span>
+        <span class="footer-chip">BOTs labeled</span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="soloDialog" class="modal" aria-labelledby="soloTitle"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./socket.io/socket.io.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

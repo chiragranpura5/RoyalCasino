@@ -66,6 +66,20 @@ async function withServer(timing, fn) {
   }
 }
 
+test('GitHub Pages asset paths are also served by the Node app', async () => {
+  await withServer({}, async ({ url }) => {
+    const [stylesheet, image] = await Promise.all([
+      fetch(`${url}/public/styles.css`),
+      fetch(`${url}/public/images/hero.webp`)
+    ]);
+
+    assert.equal(stylesheet.status, 200);
+    assert.match(stylesheet.headers.get('content-type'), /text\/css/);
+    assert.equal(image.status, 200);
+    assert.match(image.headers.get('content-type'), /image\/webp/);
+  });
+});
+
 test('Teen Patti live round: BOT seats fill, a spectator can back players, and the pool settles', async () => {
   await withServer({ liveMs: 12000, minRevealMs: 700, resetMs: 250 }, async ({ connect }) => {
     const host = await connect('host_1', 'Host One');

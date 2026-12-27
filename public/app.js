@@ -6,32 +6,32 @@
   const GAME_ORDER = ['teenpatti', 'dragontiger', 'blackjack', 'dice', 'roulette', 'slots'];
   const GAME_META = {
     teenpatti: {
-      name: 'Teen Patti', type: 'live', ante: 100, image: './images/baccarat.webp',
+      name: 'Teen Patti', type: 'live', ante: 100, image: './public/images/baccarat.webp',
       tag: 'Live · Multiplayer', tagClass: 'live', badge: '',
       blurb: 'Three cards each. Best hand takes the pot. Up to five seats.'
     },
     dragontiger: {
-      name: 'Dragon Tiger', type: 'live', ante: 100, image: './images/dragontiger.webp',
+      name: 'Dragon Tiger', type: 'live', ante: 100, image: './public/images/dragontiger.webp',
       tag: 'Live · Multiplayer', tagClass: 'live', badge: '',
       blurb: 'One card each. The higher card wins. Fast, simple and tense.'
     },
     blackjack: {
-      name: 'Blackjack Duel', type: 'live', ante: 100, image: './images/baccarat.webp',
+      name: 'Blackjack Duel', type: 'live', ante: 100, image: './public/images/baccarat.webp',
       tag: 'Live · Multiplayer', tagClass: 'live', badge: '21',
       blurb: 'Beat the dealer without going over 21. Hit or stand on your turn.'
     },
     dice: {
-      name: 'Lucky Dice', type: 'live', ante: 50, image: './images/jackpot.webp',
+      name: 'Lucky Dice', type: 'live', ante: 50, image: './public/images/jackpot.webp',
       tag: 'Live · Multiplayer', tagClass: 'live', badge: '🎲',
       blurb: 'Two dice each. The highest total takes the pot. Ties split it.'
     },
     roulette: {
-      name: 'European Roulette', type: 'solo', image: './images/roulette.webp',
+      name: 'European Roulette', type: 'solo', image: './public/images/roulette.webp',
       tag: 'Instant · Solo', tagClass: 'instant', badge: '',
       blurb: 'One zero, 37 pockets. Back red, black, green, odd or even.'
     },
     slots: {
-      name: 'Lucky Slots', type: 'solo', image: './images/slots.webp',
+      name: 'Lucky Slots', type: 'solo', image: './public/images/slots.webp',
       tag: 'Instant · Solo', tagClass: 'instant', badge: '',
       blurb: 'Three reels, six symbols. Three 7s pay 100× your stake.'
     }
@@ -444,7 +444,7 @@
     }
     list.innerHTML = state.rooms.map((room) => {
       const meta = GAME_META[room.gameId];
-      const image = meta?.image || './images/hero.webp';
+      const image = meta?.image || './public/images/hero.webp';
       const watching = room.spectators > 0 ? ` · ${room.spectators} watching` : '';
       const humanLabel = `${room.humans} human${room.humans === 1 ? '' : 's'}`;
       const botLabel = `${room.bots} BOT${room.bots === 1 ? '' : 's'}`;

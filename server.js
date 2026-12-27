@@ -60,6 +60,7 @@ function createAppServer(options = {}) {
 
   const app = express();
   app.disable('x-powered-by');
+  app.use('/public', express.static(path.join(__dirname, 'public'), { index: false }));
   app.use(express.static(path.join(__dirname, 'public'), { index: false }));
   app.get(['/', '/index.html'], (_req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));

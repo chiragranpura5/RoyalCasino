@@ -1,0 +1,26 @@
+{
+  "name": "royal-arena-play",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Play-money social casino with live multiplayer tables, clearly labeled bots, and back-a-player betting.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@temporalio/client": "1.26.0",
+    "@temporalio/envconfig": "1.26.0",
+    "@temporalio/worker": "1.26.0",
+    "@temporalio/workflow": "1.26.0",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "@temporalio/testing": "1.26.0",
+    "socket.io-client": "^4.8.1"
+  }
+}

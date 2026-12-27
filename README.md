@@ -17,6 +17,8 @@ Open http://localhost:3000 in your browser.
 
 To play with a friend on the same network, share your computer's local IP address and port 3000.
 
+On GitHub Pages, all six games are playable in local browser mode against BOT opponents. Practice chips are saved on that device. Hosting and joining online rooms requires the Node.js server started with `npm start`.
+
 ## Games
 
 - **Teen Patti** — live multiplayer, 3-card hand ranking.

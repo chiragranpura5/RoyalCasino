@@ -1,6 +1,414 @@
 (() => {
   'use strict';
 
+  if (typeof window.io !== 'function') {
+    initBrowserGames();
+    return;
+  }
+
+  function initBrowserGames() {
+    const games = {
+      teenpatti: { name: 'Teen Patti', image: './public/images/baccarat.webp', blurb: 'Make the best three-card hand against three BOT opponents.' },
+      dragontiger: { name: 'Dragon Tiger', image: './public/images/dragontiger.webp', blurb: 'Pick a side and draw one card. Highest card wins; ties refund your stake.' },
+      blackjack: { name: 'Blackjack Duel', image: './public/images/baccarat.webp', blurb: 'Hit or stand, then try to beat the dealer without going over 21.' },
+      dice: { name: 'Lucky Dice', image: './public/images/jackpot.webp', blurb: 'Roll two dice against three BOT opponents. Highest total wins.' },
+      roulette: { name: 'European Roulette', image: './public/images/roulette.webp', blurb: 'Pick a bet on the single-zero wheel and spin.' },
+      slots: { name: 'Lucky Slots', image: './public/images/slots.webp', blurb: 'Spin three reels. Match symbols for a practice-chip payout.' }
+    };
+    const amountChoices = [50, 100, 250, 500];
+    const rouletteChoices = [
+      ['red', 'Red', '1:1'], ['black', 'Black', '1:1'], ['green', 'Green', '35:1'],
+      ['odd', 'Odd', '1:1'], ['even', 'Even', '1:1'], ['low', '1–18', '1:1'], ['high', '19–36', '1:1']
+    ];
+    const symbols = [
+      { id: 'seven', glyph: '7', multiplier: 100 },
+      { id: 'diamond', glyph: '💎', multiplier: 40 },
+      { id: 'bell', glyph: '🔔', multiplier: 20 },
+      { id: 'star', glyph: '⭐', multiplier: 12 },
+      { id: 'cherry', glyph: '🍒', multiplier: 8 },
+      { id: 'lemon', glyph: '🍋', multiplier: 6 }
+    ];
+    const suits = ['♠', '♥', '♦', '♣'];
+    const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+    const rankValue = (rank) => ranks.indexOf(rank) + 2;
+    const randomInt = (max) => Math.floor(Math.random() * max);
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]
+    ));
+    const fmt = (value) => Number(value).toLocaleString('en-US');
+    const savedCoins = localStorage.getItem('ra_browser_coins');
+    let coins = savedCoins === null ? 5000 : Number(savedCoins);
+    if (!Number.isSafeInteger(coins) || coins < 0) coins = 5000;
+    let activeGame = null;
+    let stake = 100;
+    let rouletteBet = 'red';
+    let round = null;
+
+    function saveCoins() {
+      localStorage.setItem('ra_browser_coins', String(coins));
+      const balance = $('#coinBalance');
+      if (balance) balance.textContent = fmt(coins);
+    }
+
+    function renderLobby() {
+      const grid = $('#gameGrid');
+      if (grid) {
+        grid.innerHTML = Object.entries(games).map(([id, game]) => `
+          <article class="game-card solo">
+            <div class="game-art">
+              <img src="${game.image}" alt="" width="720" height="720" loading="lazy" />
+              <span class="game-tag instant">Browser game</span>
+            </div>
+            <div class="game-body">
+              <div class="game-title-row"><h3>${game.name}</h3><span class="ante-pill">Practice chips</span></div>
+              <p>${game.blurb}</p>
+              <div class="game-foot"><span class="game-meta">Playable here · no account needed</span>
+                <button class="btn btn-gold-outline btn-sm" type="button" data-local-game="${id}">Play now</button>
+              </div>
+            </div>
+          </article>`).join('');
+      }
+
+      const balance = $('#coinBalance');
+      if (balance) balance.textContent = fmt(coins);
+      const profile = $('#profileName');
+      if (profile) profile.textContent = localStorage.getItem('ra_name') || 'Player';
+      const nameInput = $('#displayNameInput');
+      if (nameInput) nameInput.value = localStorage.getItem('ra_name') || '';
+      const rooms = $('.lobby-rooms');
+      if (rooms) {
+        rooms.innerHTML = `<div class="panel private-panel"><div><span class="eyebrow">Offline play</span>
+          <h3>All six games work right here</h3><p>This GitHub Pages version runs in your browser and includes BOT opponents. Online rooms require the separate Node.js server.</p></div></div>`;
+      }
+      const heroPill = $('.hero-pill');
+      if (heroPill) heroPill.innerHTML = '<span class="live-dot" aria-hidden="true"></span> Six games · Play vs BOTs · No sign-in';
+      const heroLead = $('.hero-lead');
+      if (heroLead) heroLead.textContent = 'Play Teen Patti, Dragon Tiger, Blackjack, Lucky Dice, European Roulette and Lucky Slots right in your browser with free practice chips.';
+      const heroPoints = document.querySelectorAll('.hero-points li');
+      if (heroPoints[1]) heroPoints[1].innerHTML = '<span aria-hidden="true">✓</span> No account or server needed';
+      if (heroPoints[2]) heroPoints[2].innerHTML = '<span aria-hidden="true">✓</span> Labeled BOT opponents';
+      const heroButton = $('[data-action="quick-play"]');
+      if (heroButton) {
+        heroButton.dataset.localGame = 'teenpatti';
+        heroButton.removeAttribute('data-action');
+        heroButton.textContent = 'Play Teen Patti';
+      }
+      const notice = $('.notice-strip p');
+      if (notice) notice.innerHTML = '<strong>Browser play:</strong> chips are saved on this device. Every round is against BOTs; no account or server connection is needed.';
+      const rules = document.querySelectorAll('.rules-card');
+      const ruleCopy = [
+        ['Pick any game', 'Choose one of the six games. Every game is playable in this browser.'],
+        ['Play a round', 'Play card and dice games against clearly labeled BOT opponents.'],
+        ['Use practice chips', 'Your practice-chip balance is saved on this device. Add free chips any time.'],
+        ['Free to play', 'No purchases or cash prizes. Results use browser randomness and are not server-verified.']
+      ];
+      rules.forEach((card, index) => {
+        const title = card.querySelector('h3');
+        const text = card.querySelector('p');
+        if (title && text && ruleCopy[index]) {
+          title.textContent = ruleCopy[index][0];
+          text.textContent = ruleCopy[index][1];
+        }
+      });
+      document.querySelectorAll('.footer-chip').forEach((chip, index) => {
+        if (index === 1) chip.textContent = 'Browser RNG';
+        if (index === 2) chip.textContent = 'BOTs labeled';
+      });
+    }
+
+    function newDeck() {
+      const deck = [];
+      for (const suit of suits) for (const rank of ranks) deck.push({ suit, rank, value: rankValue(rank) });
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = randomInt(i + 1);
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function cardHtml(card, hidden = false) {
+      if (hidden) return '<span class="playing-card back"><span class="card-back-mark" aria-hidden="true">♠</span></span>';
+      const red = card.suit === '♥' || card.suit === '♦';
+      return `<span class="playing-card${red ? ' red' : ''}"><span class="card-rank">${card.rank}</span><span class="card-suit">${card.suit}</span></span>`;
+    }
+
+    function evaluateTeenPatti(cards) {
+      const values = cards.map((card) => card.value).sort((a, b) => b - a);
+      const asc = [...values].sort((a, b) => a - b);
+      const flush = cards.every((card) => card.suit === cards[0].suit);
+      const wheel = asc[0] === 2 && asc[1] === 3 && asc[2] === 14;
+      const sequence = (asc[1] === asc[0] + 1 && asc[2] === asc[1] + 1) || wheel;
+      const sequenceValue = wheel ? 13.5 : asc[2];
+      if (values[0] === values[2]) return { score: [5, values[0]], label: `Trail of ${ranks[values[0] - 2]}s` };
+      if (sequence && flush) return { score: [4, sequenceValue], label: 'Pure sequence' };
+      if (sequence) return { score: [3, sequenceValue], label: 'Sequence' };
+      if (flush) return { score: [2, ...values], label: 'Colour' };
+      const pair = values[0] === values[1] ? values[0] : (values[1] === values[2] ? values[1] : 0);
+      if (pair) return { score: [1, pair, values.find((value) => value !== pair)], label: `Pair of ${ranks[pair - 2]}s` };
+      return { score: [0, ...values], label: `High card ${ranks[values[0] - 2]}` };
+    }
+
+    function compareScore(a, b) {
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0);
+      }
+      return 0;
+    }
+
+    function blackjackTotal(cards) {
+      let total = 0;
+      let aces = 0;
+      cards.forEach((card) => {
+        if (card.value === 14) { total += 11; aces++; }
+        else total += Math.min(card.value, 10);
+      });
+      while (total > 21 && aces) { total -= 10; aces--; }
+      return total;
+    }
+
+    function currentBalanceMarkup() {
+      return `<p class="modal-note">Practice chips: <strong>${fmt(coins)}</strong></p>`;
+    }
+
+    function renderGame() {
+      const dialog = $('#soloDialog');
+      if (!dialog || !activeGame) return;
+      const game = games[activeGame];
+      const canPlay = coins >= stake || (activeGame === 'blackjack' && round && !round.finished);
+      let body = '';
+
+      if (activeGame === 'roulette') {
+        const result = round?.result;
+        body = `<div class="roulette-stage"><div class="roulette-result ${result ? result.color : 'idle'}">${result ? result.number : '?'}</div>
+          <div class="result-copy">${result ? result.message : 'Choose a bet and spin.'}</div></div>
+          <div class="solo-section"><span class="solo-label">Bet</span><div class="choice-grid">
+          ${rouletteChoices.map(([id, label, payout]) => `<button class="choice-chip${rouletteBet === id ? ' active' : ''}" data-roulette="${id}" type="button">${label} · ${payout}</button>`).join('')}
+          </div></div>`;
+      } else if (activeGame === 'slots') {
+        const result = round?.result;
+        body = `<div class="slot-stage"><div class="reels">${(result?.reels || ['?', '?', '?']).map((symbol) => `<div class="reel"><span class="reel-glyph ${symbol.id}">${symbol.glyph}</span></div>`).join('')}</div>
+          <div class="slot-copy">${result ? result.message : 'Match symbols to win practice chips.'}</div>
+          <div class="paytable">${symbols.map((symbol) => `<div class="pay-row"><span>${symbol.glyph} ${symbol.glyph} ${symbol.glyph}</span><span>${symbol.multiplier}×</span></div>`).join('')}
+          <div class="pay-row"><span>Any pair</span><span>1.2×</span></div></div></div>`;
+      } else if (activeGame === 'blackjack') {
+        const hand = round?.player || [];
+        const dealer = round?.dealer || [];
+        body = `<div class="solo-section"><span class="solo-label">You · ${hand.length ? blackjackTotal(hand) : '—'}</span><div class="cards-row">${hand.map(cardHtml).join('')}</div></div>
+          <div class="solo-section"><span class="solo-label">Dealer${round?.finished ? ` · ${blackjackTotal(dealer)}` : ''}</span><div class="cards-row">${dealer.map((card, index) => cardHtml(card, index === 1 && !round?.finished)).join('')}</div></div>
+          ${round?.message ? `<div class="result-banner"><span class="result-icon">🏆</span><div><strong>Round result</strong><p>${round.message}</p></div></div>` : ''}`;
+      } else if (activeGame === 'teenpatti' || activeGame === 'dragontiger') {
+        const hands = round?.hands || [];
+        body = hands.length ? hands.map((hand) => `<div class="solo-section"><span class="solo-label">${escapeHtml(hand.name)}${hand.isYou ? ' · YOU' : ' · BOT'}${round.finished ? ` · ${escapeHtml(hand.label)}` : ''}</span><div class="cards-row">${hand.cards.map(cardHtml).join('')}</div></div>`).join('') :
+          `<p class="modal-sub">${game.blurb}</p>`;
+        if (round?.message) body += `<div class="result-banner"><span class="result-icon">🏆</span><div><strong>Round result</strong><p>${round.message}</p></div></div>`;
+      } else if (activeGame === 'dice') {
+        const rolls = round?.rolls || [];
+        body = rolls.length ? rolls.map((roll) => `<div class="back-row"><strong>${escapeHtml(roll.name)}${roll.isYou ? ' · YOU' : ' · BOT'}</strong><span>${roll.dice.join(' + ')} = ${roll.total}</span></div>`).join('') :
+          `<p class="modal-sub">${game.blurb}</p>`;
+        if (round?.message) body += `<div class="result-banner"><span class="result-icon">🎲</span><div><strong>Round result</strong><p>${round.message}</p></div></div>`;
+      }
+
+      const blackjackLive = activeGame === 'blackjack' && round && !round.finished;
+      const buttonLabel = round?.finished ? 'Play again' : (blackjackLive ? 'Deal cards' : 'Play round');
+      const controls = activeGame === 'blackjack' && round && !round.finished
+        ? `<button class="btn btn-primary" type="button" data-game-action="hit" ${round.playerDone || !canPlay ? 'disabled' : ''}>Hit</button>
+           <button class="btn btn-outline" type="button" data-game-action="stand" ${round.playerDone ? 'disabled' : ''}>Stand</button>`
+        : `<button class="btn btn-primary btn-lg btn-block" type="button" data-game-action="play-round" ${!canPlay ? 'disabled' : ''}>${buttonLabel} · ${fmt(stake)}</button>`;
+
+      dialog.innerHTML = `<div class="modal-card">
+        <button class="modal-close" type="button" data-game-action="close" aria-label="Close game">✕</button>
+        <span class="eyebrow">Browser game · Practice chips</span><h2 id="soloTitle">${game.name}</h2>
+        ${body}
+        ${activeGame !== 'blackjack' || !round || round.finished ? `<div class="solo-section"><span class="solo-label">Stake</span>
+          <div class="amount-row">${amountChoices.map((amount) => `<button class="amount-chip${stake === amount ? ' active' : ''}" type="button" data-stake="${amount}">${amount}</button>`).join('')}</div></div>` : ''}
+        ${controls}
+        ${!canPlay && !round?.finished ? '<p class="modal-error">Not enough practice chips. Add free chips from the page header.</p>' : ''}
+        ${currentBalanceMarkup()}<p class="modal-note">Browser randomness · Results are not server verified.</p>
+      </div>`;
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function dealCards(count, deck) {
+      return deck.splice(0, count);
+    }
+
+    function resultMessage(win, payout, amount) {
+      if (payout > amount) return `You won ${fmt(payout - amount)} chips. ${fmt(payout)} returned to your balance.`;
+      if (payout === amount) return `Push. Your ${fmt(amount)}-chip stake was returned.`;
+      return `No win this round. You lost ${fmt(amount)} chips.`;
+    }
+
+    function settle(payout, message) {
+      coins += payout;
+      round.finished = true;
+      round.message = message || resultMessage(payout > stake ? true : payout === stake, payout, stake);
+      saveCoins();
+      renderGame();
+    }
+
+    function startBlackjack() {
+      if (coins < stake) return;
+      coins -= stake;
+      const deck = newDeck();
+      const player = dealCards(2, deck);
+      const dealer = dealCards(2, deck);
+      round = { deck, player, dealer, playerDone: false, finished: false, message: '' };
+      if (blackjackTotal(player) === 21) finishBlackjack();
+      else renderGame();
+    }
+
+    function finishBlackjack() {
+      if (!round || round.finished) return;
+      const playerTotal = blackjackTotal(round.player);
+      while (blackjackTotal(round.dealer) < 17) round.dealer.push(...dealCards(1, round.deck));
+      const dealerTotal = blackjackTotal(round.dealer);
+      let payout = 0;
+      if (playerTotal <= 21 && (dealerTotal > 21 || playerTotal > dealerTotal)) {
+        payout = round.player.length === 2 && playerTotal === 21 ? Math.floor(stake * 2.5) : stake * 2;
+      } else if (playerTotal === dealerTotal) payout = stake;
+      settle(payout, `${playerTotal > 21 ? `You bust at ${playerTotal}.` : `You have ${playerTotal}.`} Dealer has ${dealerTotal}. ${resultMessage(payout > stake, payout, stake)}`);
+    }
+
+    function playRound() {
+      if (!activeGame || coins < stake) return;
+      if (activeGame === 'blackjack') { startBlackjack(); return; }
+      coins -= stake;
+
+      if (activeGame === 'roulette') {
+        const number = randomInt(37);
+        const redNumbers = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+        const color = number === 0 ? 'green' : (redNumbers.has(number) ? 'red' : 'black');
+        const win = rouletteBet === color || (rouletteBet === 'odd' && number > 0 && number % 2 === 1) ||
+          (rouletteBet === 'even' && number > 0 && number % 2 === 0) ||
+          (rouletteBet === 'low' && number >= 1 && number <= 18) || (rouletteBet === 'high' && number >= 19);
+        const payout = win ? stake * (rouletteBet === 'green' ? 36 : 2) : 0;
+        round = { finished: true, result: { number, color, payout, message: win ? `${number} ${color}. ${resultMessage(true, payout, stake)}` : `${number} ${color}. ${resultMessage(false, 0, stake)}` } };
+        coins += payout;
+      } else if (activeGame === 'slots') {
+        const reels = Array.from({ length: 3 }, () => symbols[randomInt(symbols.length)]);
+        let multiplier = 0;
+        if (reels.every((symbol) => symbol.id === reels[0].id)) multiplier = reels[0].multiplier;
+        else if (new Set(reels.map((symbol) => symbol.id)).size < 3) multiplier = 1.2;
+        const payout = Math.floor(stake * multiplier);
+        round = { finished: true, result: { reels, payout, message: payout ? `${resultMessage(true, payout, stake)}` : `No match this spin. You lost ${fmt(stake)} chips.` } };
+        coins += payout;
+      } else if (activeGame === 'dice') {
+        const rolls = Array.from({ length: 4 }, (_, index) => {
+          const dice = [1 + randomInt(6), 1 + randomInt(6)];
+          return { name: index === 0 ? 'You' : `BOT ${index}`, isYou: index === 0, dice, total: dice[0] + dice[1] };
+        });
+        const best = Math.max(...rolls.map((roll) => roll.total));
+        const winners = rolls.filter((roll) => roll.total === best);
+        const won = winners.some((roll) => roll.isYou);
+        const payout = won ? Math.floor(stake * rolls.length / winners.length) : 0;
+        round = { finished: true, rolls, payout, message: won ? `You rolled ${best}, the highest total. ${resultMessage(true, payout, stake)}` : `A BOT rolled ${best}. You lost ${fmt(stake)} chips.` };
+        coins += payout;
+      } else if (activeGame === 'dragontiger') {
+        const deck = newDeck();
+        const you = deck[0];
+        const bot = deck[1];
+        const comparison = you.value - bot.value;
+        const payout = comparison === 0 ? stake : (comparison > 0 ? stake * 2 : 0);
+        round = { finished: true, hands: [
+          { name: 'You', isYou: true, cards: [you], label: `You: ${you.rank}${you.suit}` },
+          { name: 'BOT Dealer', isYou: false, cards: [bot], label: `BOT: ${bot.rank}${bot.suit}` }
+        ], payout, message: comparison === 0 ? `Tie. Your ${fmt(stake)}-chip stake is returned.` : (comparison > 0 ? `Your ${you.rank} beats the BOT's ${bot.rank}. ${resultMessage(true, payout, stake)}` : `The BOT's ${bot.rank} beats your ${you.rank}. You lost ${fmt(stake)} chips.`) };
+        coins += payout;
+      } else if (activeGame === 'teenpatti') {
+        const deck = newDeck();
+        const hands = Array.from({ length: 4 }, (_, index) => {
+          const cards = dealCards(3, deck);
+          const rank = evaluateTeenPatti(cards);
+          return { name: index === 0 ? 'You' : `BOT ${index}`, isYou: index === 0, cards, ...rank };
+        });
+        const bestScore = hands.reduce((best, hand) => compareScore(hand.score, best) > 0 ? hand.score : best, hands[0].score);
+        const winners = hands.filter((hand) => compareScore(hand.score, bestScore) === 0);
+        const won = winners.some((hand) => hand.isYou);
+        const payout = won ? Math.floor(stake * hands.length / winners.length) : 0;
+        round = { finished: true, hands, payout, message: won ? `Your ${hands[0].label} is ${winners.length === 1 ? 'the winner' : 'tied for the win'}. ${resultMessage(true, payout, stake)}` : `A BOT wins with ${winners[0].label}. You lost ${fmt(stake)} chips.` };
+        coins += payout;
+      }
+
+      saveCoins();
+      renderGame();
+    }
+
+    function closeGame() {
+      const dialog = $('#soloDialog');
+      if (dialog?.open) dialog.close();
+      activeGame = null;
+      round = null;
+    }
+
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.hasAttribute('data-local-game')) {
+        activeGame = button.dataset.localGame;
+        stake = 100;
+        rouletteBet = 'red';
+        round = null;
+        renderGame();
+        return;
+      }
+      const action = button.dataset.gameAction;
+      if (action) {
+        if (action === 'close') closeGame();
+        else if (action === 'play-round' || action === 'play-again') playRound();
+        else if (action === 'hit' && round && !round.finished && !round.playerDone) {
+          round.player.push(...dealCards(1, round.deck));
+          if (blackjackTotal(round.player) >= 21) {
+            round.playerDone = true;
+            finishBlackjack();
+          } else renderGame();
+        } else if (action === 'stand' && round && !round.finished) {
+          round.playerDone = true;
+          finishBlackjack();
+        }
+        return;
+      }
+      if (button.dataset.stake) {
+        stake = Number(button.dataset.stake);
+        if (amountChoices.includes(stake)) renderGame();
+        return;
+      }
+      if (button.dataset.roulette) {
+        rouletteBet = button.dataset.roulette;
+        renderGame();
+        return;
+      }
+      if (button.dataset.action === 'add-chips') {
+        coins = Math.min(1000000, coins + 1000);
+        saveCoins();
+        if (activeGame) renderGame();
+      } else if (button.dataset.action === 'go-lobby') {
+        closeGame();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (button.dataset.action === 'sound-toggle') {
+        button.textContent = button.textContent === '🔊' ? '🔇' : '🔊';
+      }
+    });
+
+    const soundButton = $('#soundToggle');
+    if (soundButton) soundButton.addEventListener('click', () => {
+      soundButton.textContent = soundButton.textContent === '🔊' ? '🔇' : '🔊';
+    });
+    const nameInput = $('#displayNameInput');
+    if (nameInput) nameInput.addEventListener('change', () => {
+      const name = nameInput.value.trim().slice(0, 20);
+      if (name) localStorage.setItem('ra_name', name);
+      const profile = $('#profileName');
+      if (profile) profile.textContent = name || 'Player';
+    });
+    const dialog = $('#soloDialog');
+    if (dialog) dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeGame();
+    });
+    renderLobby();
+    saveCoins();
+  }
+
   /* ------------------------------- metadata ------------------------------- */
 
   const GAME_ORDER = ['teenpatti', 'dragontiger', 'blackjack', 'dice', 'roulette', 'slots'];
